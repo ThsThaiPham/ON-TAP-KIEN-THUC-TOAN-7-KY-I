@@ -53,81 +53,96 @@ function generateProceduralQuestion(
   difficulty: DifficultyLevel,
   seedIndex: number
 ): Question {
-  const randomInt = (min: number, max: number) => Math.floor(Math.random() * (max - min + 1)) + min;
+  const resolveLessonTitle = (chId: string, fallbackId: string, fallbackTitle: string) => {
+    const targetId = lessonId !== 'all' ? lessonId : fallbackId;
+    const found = (LESSON_MAP_KY1[chId] || []).find((l) => l.id === targetId);
+    return { id: targetId, title: found ? found.title : fallbackTitle };
+  };
 
   // Chapter 1 procedural questions
   if (chapterId === 'chuong-1' || chapterId === 'all') {
     if (difficulty === 'Nhận biết') {
-      const nums = [-7, -5, -4, -3, -2, 2, 3, 4, 5, 7];
-      const dens = [3, 5, 7, 9, 11];
-      const a = nums[(seedIndex * 3) % nums.length];
-      const b = dens[(seedIndex * 2) % dens.length];
+      const nums = [-11, -7, -5, -4, -3, -2, 2, 3, 4, 5, 7, 11];
+      const dens = [13, 15, 17, 19, 23, 29];
+      const a = nums[seedIndex % nums.length];
+      const b = dens[Math.floor(seedIndex / nums.length) % dens.length];
       const oppA = -a;
+      const lesson = resolveLessonTitle('chuong-1', 'bai-1', 'Bài 1: Tập hợp các số hữu tỉ');
+      const oppTex = oppA < 0 ? `-\\frac{${-oppA}}{${b}}` : `\\frac{${oppA}}{${b}}`;
+      const origTex = a < 0 ? `-\\frac{${-a}}{${b}}` : `\\frac{${a}}{${b}}`;
+      const invTex = a < 0 ? `-\\frac{${b}}{${-a}}` : `\\frac{${b}}{${a}}`;
+      const invOppTex = oppA < 0 ? `-\\frac{${b}}{${-oppA}}` : `\\frac{${b}}{${oppA}}`;
       return {
         id: `proc-c1-nb-${seedIndex}`,
         chapterId: 'chuong-1',
         chapterTitle: 'Chương I: Tập hợp các số hữu tỉ',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-1',
-        lessonTitle: 'Bài 1: Tập hợp các số hữu tỉ',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Nhận biết',
-        content: `Số đối của số hữu tỉ ${a}/${b} là:`,
-        options: [
-          `${oppA}/${b}`,
-          `${a}/-${b}`,
-          `${b}/${a}`,
-          `${-oppA}/${-b}`
-        ],
+        content: `Số đối của số hữu tỉ $${origTex}$ là:`,
+        options: [`$${oppTex}$`, `$${origTex}$`, `$${invTex}$`, `$${invOppTex}$`],
         correctAnswer: 0,
-        explanation: `Hai số đối nhau có tổng bằng 0. Số đối của ${a}/${b} là -(${a}/${b}) = ${oppA}/${b}.`,
-        pedagogicalNote: 'Thầy Thái lưu ý: Luôn đổi dấu một trong hai (tử số hoặc mẫu số), không đổi dấu cả hai cùng lúc.'
+        explanation: `Hai số đối nhau có tổng bằng $0$. Số đối của $${origTex}$ là $${oppTex}$.`,
+        pedagogicalNote: 'Thầy Thái lưu ý: Đổi dấu của số hữu tỉ, không nghịch đảo tử và mẫu.'
       };
     } else if (difficulty === 'Thông hiểu') {
-      const a = randomInt(1, 5);
-      const b = randomInt(2, 6);
-      const c = randomInt(1, 5);
-      const d = randomInt(2, 6);
-      const num = a * d + c * b;
+      const pairs = [
+        [1, 3, 2, 5], [1, 4, 2, 7], [2, 3, 1, 5], [3, 4, 1, 7],
+        [1, 2, 2, 9], [2, 5, 1, 7], [3, 5, 1, 4], [1, 6, 2, 5],
+        [4, 5, 1, 3], [1, 7, 3, 5], [2, 7, 1, 3], [3, 8, 1, 5]
+      ];
+      const [a, b, c, d] = pairs[seedIndex % pairs.length];
+      const k = Math.floor(seedIndex / pairs.length) + 1;
+      const aScaled = a + (k > 1 ? k : 0);
+      const num = aScaled * d + c * b;
       const den = b * d;
+      const gcd = (x: number, y: number): number => (y === 0 ? Math.abs(x) : gcd(y, x % y));
+      const g = gcd(num, den);
+      const rn = num / g;
+      const rd = den / g;
+      const lesson = resolveLessonTitle('chuong-1', 'bai-2', 'Bài 2: Cộng, trừ, nhân, chia số hữu tỉ');
       return {
         id: `proc-c1-th-${seedIndex}`,
         chapterId: 'chuong-1',
         chapterTitle: 'Chương I: Tập hợp các số hữu tỉ',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-2',
-        lessonTitle: 'Bài 2: Cộng, trừ, nhân, chia số hữu tỉ',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Thông hiểu',
-        content: `Tính giá trị của phép cộng: (${a}/${b}) + (${c}/${d}) = ?`,
+        content: `Tính giá trị của phép cộng $\\frac{${aScaled}}{${b}} + \\frac{${c}}{${d}}$:`,
         options: [
-          `${num}/${den}`,
-          `${a + c}/${b + d}`,
-          `${num + 1}/${den}`,
-          `${num - 1}/${den}`
+          rd === 1 ? `$${rn}$` : `$\\frac{${rn}}{${rd}}$`,
+          `$\\frac{${aScaled + c}}{${b + d}}$`,
+          `$\\frac{${rn + 1}}{${rd === 1 ? 2 : rd}}$`,
+          `$\\frac{${Math.max(1, rn - 1)}}{${rd === 1 ? 3 : rd}}$`
         ],
         correctAnswer: 0,
-        explanation: `Quy đồng mẫu số: (${a}/${b}) + (${c}/${d}) = (${a * d}/${b * d}) + (${c * b}/${b * d}) = ${num}/${den}.`,
-        pedagogicalNote: 'Thầy Thái lưu ý: Tuyệt đối không lấy tử cộng tử, mẫu cộng mẫu!'
+        explanation: `Quy đồng mẫu số chung: $\\frac{${aScaled}}{${b}} + \\frac{${c}}{${d}} = \\frac{${aScaled * d}}{${den}} + \\frac{${c * b}}{${den}} = \\frac{${num}}{${den}} = ${rd === 1 ? rn : `\\frac{${rn}}{${rd}}`}$.`,
+        pedagogicalNote: 'Thầy Thái lưu ý: Quy đồng mẫu số chung, tuyệt đối không lấy tử cộng tử, mẫu cộng mẫu!'
       };
     } else {
-      const m = randomInt(2, 4);
+      const m = 2 + (seedIndex % 4);
+      const k = 1 + Math.floor(seedIndex / 4);
       const base = 2;
-      const expStr = m === 2 ? '²' : m === 3 ? '³' : '⁴';
-      const resVal = Math.pow(base, m + 1);
+      const resVal = Math.pow(base, m) * k;
+      const ansNum = 2 * k + 1; // (x - 1/2) = k => x = k + 1/2 = (2k+1)/2
+      const lesson = resolveLessonTitle('chuong-1', 'bai-4', 'Bài 4: Thứ tự thực hiện các phép tính. Quy tắc chuyển vế');
       return {
         id: `proc-c1-vd-${seedIndex}`,
         chapterId: 'chuong-1',
         chapterTitle: 'Chương I: Tập hợp các số hữu tỉ',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-4',
-        lessonTitle: 'Bài 4: Thứ tự thực hiện các phép tính. Quy tắc chuyển vế',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Vận dụng',
-        content: `Tìm x biết: (x - 1/2) · ${base}${expStr} = ${resVal}`,
+        content: `Tìm $x$ biết: $\\left(x - \\frac{1}{2}\\right) \\cdot ${base}^{${m}} = ${resVal}$`,
         options: [
-          'x = 2,5',
-          'x = 1,5',
-          'x = 3',
-          'x = 0,5'
+          `$x = \\frac{${ansNum}}{2}$`,
+          `$x = \\frac{${Math.max(1, ansNum - 2)}}{2}$`,
+          `$x = ${k + 1}$`,
+          `$x = \\frac{${ansNum + 2}}{2}$`
         ],
         correctAnswer: 0,
-        explanation: `Chia cả hai vế cho ${base}${expStr}: x - 1/2 = ${resVal} / ${Math.pow(base, m)} = ${base} => x = ${base} + 0,5 = 2,5.`,
-        pedagogicalNote: 'Rút gọn lũy thừa trước khi chuyển vế để phép tính gọn nhất.'
+        explanation: `Chia cả hai vế cho $${base}^{${m}} = ${Math.pow(base, m)}$: $x - \\frac{1}{2} = ${k} \\Rightarrow x = ${k} + \\frac{1}{2} = \\frac{${ansNum}}{2}$.`,
+        pedagogicalNote: 'Tính lũy thừa trước rồi chia hai vế trước khi chuyển vế.'
       };
     }
   }
@@ -135,67 +150,68 @@ function generateProceduralQuestion(
   // Chapter 2 procedural questions
   if (chapterId === 'chuong-2') {
     if (difficulty === 'Nhận biết') {
-      const roots = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144];
+      const roots = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144, 169, 196, 225, 256, 289, 324, 361, 400];
       const val = roots[seedIndex % roots.length];
       const ans = Math.sqrt(val);
+      const lesson = resolveLessonTitle('chuong-2', 'bai-6', 'Bài 6: Số vô tỉ. Căn bậc hai số học');
       return {
         id: `proc-c2-nb-${seedIndex}`,
         chapterId: 'chuong-2',
         chapterTitle: 'Chương II: Số thực',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-6',
-        lessonTitle: 'Bài 6: Số vô tỉ. Căn bậc hai số học',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Nhận biết',
-        content: `Căn bậc hai số học của số ${val} là:`,
-        options: [
-          `${ans}`,
-          `-${ans}`,
-          `±${ans}`,
-          `${val / 2}`
-        ],
+        content: `Căn bậc hai số học của số $${val}$ là:`,
+        options: [`$${ans}$`, `$-${ans}$`, `$\\pm ${ans}$`, `$${val / 2}$`],
         correctAnswer: 0,
-        explanation: `Vì ${ans} ≥ 0 và ${ans}² = ${val} nên √${val} = ${ans}.`,
-        pedagogicalNote: 'Thầy Thái nhắc: Căn bậc hai số học không bao giờ nhận giá trị âm.'
+        explanation: `Vì $${ans} \\ge 0$ và $${ans}^2 = ${val}$ nên $\\sqrt{${val}} = ${ans}$.`,
+        pedagogicalNote: 'Thầy Thái nhắc: Căn bậc hai số học luôn không âm.'
       };
     } else if (difficulty === 'Thông hiểu') {
-      const dec = (Math.PI + seedIndex * 0.12345).toFixed(5);
+      const baseNum = 3.14159 + seedIndex * 0.137;
+      const decStr = baseNum.toFixed(5);
+      const r2 = Number(decStr).toFixed(2);
+      const r1 = Number(decStr).toFixed(1);
+      const r3 = Number(decStr).toFixed(3);
+      const r0 = Math.round(Number(decStr));
+      const opts = new Set([r2, r1, r3, String(r0)]);
+      let alt = (Number(r2) + 0.01).toFixed(2);
+      const dis: string[] = [];
+      for (const candidate of [r1, r3, String(r0), alt, (Number(r2) - 0.01).toFixed(2)]) {
+        if (candidate !== r2 && !dis.includes(candidate)) dis.push(candidate);
+        if (dis.length === 3) break;
+      }
+      const toViTex = (v: string) => `$${v.replace('.', '{,}')}$`;
+      const lesson = resolveLessonTitle('chuong-2', 'bai-7', 'Bài 7: Tập hợp các số thực');
       return {
         id: `proc-c2-th-${seedIndex}`,
         chapterId: 'chuong-2',
         chapterTitle: 'Chương II: Số thực',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-7',
-        lessonTitle: 'Bài 7: Tập hợp các số thực',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Thông hiểu',
-        content: `Làm tròn số ${dec} đến chữ số thập phân thứ hai:`,
-        options: [
-          `${Number(dec).toFixed(2)}`,
-          `${Number(dec).toFixed(1)}`,
-          `${Number(dec).toFixed(3)}`,
-          `${Math.round(Number(dec))}`
-        ],
+        content: `Làm tròn số ${toViTex(decStr)} đến chữ số thập phân thứ hai (hàng phần trăm):`,
+        options: [toViTex(r2), ...dis.map(toViTex)],
         correctAnswer: 0,
-        explanation: `Xét chữ số thập phân thứ ba: nếu ≥ 5 thì cộng 1 vào hàng thứ hai; nếu < 5 thì giữ nguyên. Kết quả là ${Number(dec).toFixed(2)}.`,
-        pedagogicalNote: 'Nhìn vào chữ số liền kề bên phải chữ số hàng làm tròn.'
+        explanation: `Xét chữ số hàng phần nghìn: nếu $\\ge 5$ thì cộng $1$ vào hàng phần trăm; nếu $< 5$ thì giữ nguyên. Kết quả là ${toViTex(r2)}.`,
+        pedagogicalNote: 'Nhìn vào chữ số ngay bên phải chữ số hàng làm tròn.'
       };
     } else {
-      const side = randomInt(5, 15);
+      const side = 5 + (seedIndex % 25);
       const area = side * side;
+      const lesson = resolveLessonTitle('chuong-2', 'bai-6', 'Bài 6: Số vô tỉ. Căn bậc hai số học');
       return {
         id: `proc-c2-vd-${seedIndex}`,
         chapterId: 'chuong-2',
         chapterTitle: 'Chương II: Số thực',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-6',
-        lessonTitle: 'Bài 6: Số vô tỉ. Căn bậc hai số học',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Vận dụng',
-        content: `Một khu vườn hình vuông có diện tích bằng ${area} m². Chu vi của khu vườn đó là:`,
-        options: [
-          `${4 * side} m`,
-          `${2 * side} m`,
-          `${side} m`,
-          `${area / 2} m`
-        ],
+        content: `Một khu vườn hình vuông có diện tích bằng $${area}\\text{ m}^2$. Chu vi của khu vườn đó là:`,
+        options: [`$${4 * side}\\text{ m}$`, `$${2 * side}\\text{ m}$`, `$${side}\\text{ m}$`, `$${4 * side + 4}\\text{ m}$`],
         correctAnswer: 0,
-        explanation: `Cạnh khu vườn: a = √${area} = ${side} m. Chu vi: P = 4 · a = 4 · ${side} = ${4 * side} m.`,
-        pedagogicalNote: 'Tính độ dài cạnh trước bằng căn bậc hai số học, sau đó tính chu vi.'
+        explanation: `Cạnh khu vườn: $a = \\sqrt{${area}} = ${side}\\text{ m}$. Chu vi: $P = 4a = 4 \\cdot ${side} = ${4 * side}\\text{ m}$.`,
+        pedagogicalNote: 'Tính cạnh bằng căn bậc hai số học, sau đó nhân $4$ để ra chu vi.'
       };
     }
   }
@@ -203,64 +219,55 @@ function generateProceduralQuestion(
   // Chapter 3 procedural questions
   if (chapterId === 'chuong-3') {
     if (difficulty === 'Nhận biết') {
+      const ang = 20 + (seedIndex % 35) * 2;
+      const lesson = resolveLessonTitle('chuong-3', 'bai-8', 'Bài 8: Góc ở vị trí đặc biệt. Tia phân giác của một góc');
       return {
         id: `proc-c3-nb-${seedIndex}`,
         chapterId: 'chuong-3',
         chapterTitle: 'Chương III: Góc và đường thẳng song song',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-8',
-        lessonTitle: 'Bài 8: Góc ở vị trí đặc biệt. Tia phân giác của một góc',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Nhận biết',
-        content: 'Nếu tia Ot là tia phân giác của góc $\\widehat{xOy}$ thì:',
-        options: [
-          '$\\widehat{xOt} = \\widehat{yOt} = \\frac{\\widehat{xOy}}{2}$',
-          '$\\widehat{xOt} + \\widehat{yOt} = 180^0$',
-          '$\\widehat{xOt} = 2 \\cdot \\widehat{xOy}$',
-          'Tia $Ot$ vuông góc với $Ox$ ($Ot \\perp Ox$)'
-        ],
+        content: `Cho tia $Ot$ là tia phân giác của góc $\\widehat{xOy} = ${ang * 2}^\\circ$. Số đo góc $\\widehat{xOt}$ là:`,
+        options: [`$${ang}^\\circ$`, `$${ang * 2}^\\circ$`, `$${180 - ang}^\\circ$`, `$${ang + 15}^\\circ$`],
         correctAnswer: 0,
-        explanation: 'Tia phân giác chia góc đã cho thành hai góc kề nhau có số đo bằng nhau và bằng một nửa số đo góc ban đầu: $\\widehat{xOt} = \\widehat{yOt} = \\frac{\\widehat{xOy}}{2}$.',
+        explanation: `Tia phân giác chia góc thành hai góc bằng nhau: $\\widehat{xOt} = \\frac{\\widehat{xOy}}{2} = \\frac{${ang * 2}^\\circ}{2} = ${ang}^\\circ$.`,
         pedagogicalNote: 'Tia phân giác luôn xuất phát từ đỉnh và nằm giữa hai cạnh của góc.'
       };
     } else if (difficulty === 'Thông hiểu') {
-      const angle = randomInt(30, 80);
+      const angles = [32, 36, 42, 48, 52, 56, 62, 68, 72, 76, 82, 86, 34, 38, 54, 64, 74, 84];
+      const angle = angles[seedIndex % angles.length];
       const sup = 180 - angle;
+      const lesson = resolveLessonTitle('chuong-3', 'bai-8', 'Bài 8: Góc ở vị trí đặc biệt. Tia phân giác của một góc');
       return {
         id: `proc-c3-th-${seedIndex}`,
         chapterId: 'chuong-3',
         chapterTitle: 'Chương III: Góc và đường thẳng song song',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-8',
-        lessonTitle: 'Bài 8: Góc ở vị trí đặc biệt. Tia phân giác của một góc',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Thông hiểu',
-        content: `Hai góc $\\widehat{A}$ và $\\widehat{B}$ là hai góc kề bù. Biết $\\widehat{A} = ${angle}^0$. Số đo của $\\widehat{B}$ là:`,
-        options: [
-          `$${sup}^0$`,
-          `$${90 - angle}^0$`,
-          `$${angle}^0$`,
-          `$${180 + angle}^0$`
-        ],
+        content: `Hai góc $\\widehat{A}$ và $\\widehat{B}$ là hai góc kề bù. Biết $\\widehat{A} = ${angle}^\\circ$. Số đo của $\\widehat{B}$ là:`,
+        options: [`$${sup}^\\circ$`, `$${90 - angle}^\\circ$`, `$${angle}^\\circ$`, `$${sup + 10}^\\circ$`],
         correctAnswer: 0,
-        explanation: `Hai góc kề bù có tổng số đo bằng $180^0$. Do đó: $\\widehat{B} = 180^0 - \\widehat{A} = 180^0 - ${angle}^0 = ${sup}^0$.`,
-        pedagogicalNote: 'Phân biệt kề bù (tổng $180^0$) và phụ nhau (tổng $90^0$).'
+        explanation: `Hai góc kề bù có tổng số đo bằng $180^\\circ$. Do đó $\\widehat{B} = 180^\\circ - ${angle}^\\circ = ${sup}^\\circ$.`,
+        pedagogicalNote: 'Phân biệt kề bù (tổng $180^\\circ$) và phụ nhau (tổng $90^\\circ$).'
       };
     } else {
-      const a1 = randomInt(40, 75);
+      const a1 = 35 + (seedIndex % 40);
+      const sup = 180 - a1;
+      const lesson = resolveLessonTitle('chuong-3', 'bai-10', 'Bài 10: Tiên đề Euclid. Tính chất của hai đường thẳng song song');
       return {
         id: `proc-c3-vd-${seedIndex}`,
         chapterId: 'chuong-3',
         chapterTitle: 'Chương III: Góc và đường thẳng song song',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-10',
-        lessonTitle: 'Bài 10: Tiên đề Euclid. Tính chất của hai đường thẳng song song',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Vận dụng',
-        content: `Cho a // b bị cắt bởi đường thẳng c. Biết một góc trong cùng phía bằng ${a1}°. Số đo góc trong cùng phía còn lại là:`,
-        options: [
-          `${180 - a1}°`,
-          `${a1}°`,
-          `${90 - a1}°`,
-          `${360 - a1}°`
-        ],
+        content: `Cho $a \\parallel b$ bị cắt bởi đường thẳng $c$ tại $A$ và $B$. Biết tại $A$ có góc $\\widehat{A_1} = ${a1}^\\circ$. Góc $\\widehat{B_2}$ kề bù với góc đồng vị của $\\widehat{A_1}$ tại đỉnh $B$ có số đo là:`,
+        options: [`$${sup}^\\circ$`, `$${a1}^\\circ$`, `$${sup - 15}^\\circ$`, `$${a1 + 20}^\\circ$`],
         correctAnswer: 0,
-        explanation: `Khi hai đường thẳng song song bị cắt bởi một đường thẳng thứ ba thì hai góc trong cùng phía bù nhau (tổng bằng 180°). Vậy góc còn lại bằng 180° - ${a1}° = ${180 - a1}°.`,
-        pedagogicalNote: 'Góc so le trong bằng nhau, góc đồng vị bằng nhau, góc trong cùng phía bù nhau.'
+        explanation: `Vì $a \\parallel b$ nên góc đồng vị $\\widehat{B_1} = \\widehat{A_1} = ${a1}^\\circ$. Góc $\\widehat{B_2}$ kề bù với $\\widehat{B_1}$ nên $\\widehat{B_2} = 180^\\circ - ${a1}^\\circ = ${sup}^\\circ$.`,
+        pedagogicalNote: 'Hai đường thẳng song song tạo ra các cặp góc đồng vị bằng nhau và so le trong bằng nhau.'
       };
     }
   }
@@ -268,90 +275,78 @@ function generateProceduralQuestion(
   // Chapter 4 procedural questions
   if (chapterId === 'chuong-4') {
     if (difficulty === 'Nhận biết') {
+      const a = 22 + (seedIndex % 40);
+      const b = 90 - a;
+      const lesson = resolveLessonTitle('chuong-4', 'bai-12', 'Bài 12: Tổng các góc trong một tam giác');
       return {
         id: `proc-c4-nb-${seedIndex}`,
         chapterId: 'chuong-4',
         chapterTitle: 'Chương IV: Tam giác bằng nhau',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-12',
-        lessonTitle: 'Bài 12: Tổng các góc trong một tam giác',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Nhận biết',
-        content: 'Trong một tam giác vuông, tổng hai góc nhọn bằng:',
-        options: [
-          '90°',
-          '180°',
-          '45°',
-          '60°'
-        ],
+        content: `Trong tam giác vuông $ABC$ (vuông tại $A$), biết $\\widehat{B} = ${a}^\\circ$. Số đo góc nhọn $\\widehat{C}$ là:`,
+        options: [`$${b}^\\circ$`, `$${180 - a}^\\circ$`, `$${a}^\\circ$`, `$${b + 12}^\\circ$`],
         correctAnswer: 0,
-        explanation: 'Vì tam giác có một góc vuông (90°) và tổng ba góc bằng 180° nên hai góc nhọn phụ nhau, có tổng bằng 180° - 90° = 90°.',
+        explanation: `Trong tam giác vuông, hai góc nhọn phụ nhau nên $\\widehat{C} = 90^\\circ - ${a}^\\circ = ${b}^\\circ$.`,
         pedagogicalNote: 'Định lí: Trong tam giác vuông, hai góc nhọn phụ nhau.'
       };
     } else if (difficulty === 'Thông hiểu') {
-      const g1 = randomInt(35, 65);
-      const g2 = randomInt(40, 70);
+      const g1 = 35 + (seedIndex % 25);
+      const g2 = 42 + (Math.floor(seedIndex / 25) % 25);
       const g3 = 180 - (g1 + g2);
+      const lesson = resolveLessonTitle('chuong-4', 'bai-12', 'Bài 12: Tổng các góc trong một tam giác');
       return {
         id: `proc-c4-th-${seedIndex}`,
         chapterId: 'chuong-4',
         chapterTitle: 'Chương IV: Tam giác bằng nhau',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-12',
-        lessonTitle: 'Bài 12: Tổng các góc trong một tam giác',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Thông hiểu',
-        content: `Tam giác $ABC$ có $\\widehat{A} = ${g1}^0$, $\\widehat{B} = ${g2}^0$. Số đo của góc $C$ ($\\widehat{C}$) là:`,
-        options: [
-          `$${g3}^0$`,
-          `$${g3 + 10}^0$`,
-          `$${g3 - 10}^0$`,
-          `$${180 - g1}^0$`
-        ],
+        content: `Tam giác $ABC$ có $\\widehat{A} = ${g1}^\\circ$, $\\widehat{B} = ${g2}^\\circ$. Số đo của góc $C$ ($\\widehat{C}$) là:`,
+        options: [`$${g3}^\\circ$`, `$${g3 + 10}^\\circ$`, `$${g3 - 10}^\\circ$`, `$${180 - g1}^\\circ$`],
         correctAnswer: 0,
-        explanation: `Tổng 3 góc bằng $180^0$ $\\Rightarrow \\widehat{C} = 180^0 - (\\widehat{A} + \\widehat{B}) = 180^0 - (${g1}^0 + ${g2}^0) = ${g3}^0$.`,
-        pedagogicalNote: 'Thầy Thái: Cộng hai góc đã biết lại trước, rồi lấy $180^0$ trừ đi.'
+        explanation: `Tổng $3$ góc trong tam giác bằng $180^\\circ \\Rightarrow \\widehat{C} = 180^\\circ - (${g1}^\\circ + ${g2}^\\circ) = ${g3}^\\circ$.`,
+        pedagogicalNote: 'Thầy Thái: Cộng hai góc đã biết lại trước, rồi lấy $180^\\circ$ trừ đi.'
       };
     } else {
-      const topAngle = [40, 50, 60, 70, 80, 100][seedIndex % 6];
+      const topAngles = [36, 40, 44, 48, 50, 52, 64, 68, 70, 72, 80, 84, 96, 100, 108, 112, 120, 124];
+      const topAngle = topAngles[seedIndex % topAngles.length];
       const baseAngle = (180 - topAngle) / 2;
+      const lesson = resolveLessonTitle('chuong-4', 'bai-16', 'Bài 16: Tam giác cân. Đường trung trực của đoạn thẳng');
       return {
         id: `proc-c4-vd-${seedIndex}`,
         chapterId: 'chuong-4',
         chapterTitle: 'Chương IV: Tam giác bằng nhau',
-        lessonId: lessonId !== 'all' ? lessonId : 'bai-16',
-        lessonTitle: 'Bài 16: Tam giác cân. Đường trung trực của đoạn thẳng',
+        lessonId: lesson.id,
+        lessonTitle: lesson.title,
         difficulty: 'Vận dụng',
-        content: `Tam giác $MNP$ cân tại $M$ có góc ở đỉnh $\\widehat{M} = ${topAngle}^0$. Số đo của góc ở đáy $\\widehat{N}$ là:`,
-        options: [
-          `$${baseAngle}^0$`,
-          `$${topAngle}^0$`,
-          `$${180 - topAngle}^0$`,
-          `$${baseAngle / 2}^0$`
-        ],
+        content: `Tam giác $MNP$ cân tại $M$ có góc ở đỉnh $\\widehat{M} = ${topAngle}^\\circ$. Số đo của góc ở đáy $\\widehat{N}$ là:`,
+        options: [`$${baseAngle}^\\circ$`, `$${topAngle}^\\circ$`, `$${180 - topAngle}^\\circ$`, `$${baseAngle + 15}^\\circ$`],
         correctAnswer: 0,
-        explanation: `Tam giác cân tại $M$ có hai góc ở đáy $\\widehat{N}$ và $\\widehat{P}$ bằng nhau: $\\widehat{N} = \\frac{180^0 - \\widehat{M}}{2} = \\frac{180^0 - ${topAngle}^0}{2} = ${baseAngle}^0$.`,
-        pedagogicalNote: 'Học sinh hay quên chia cho 2 khi tính góc ở đáy.'
+        explanation: `Tam giác cân tại $M$ có hai góc ở đáy $\\widehat{N}$ và $\\widehat{P}$ bằng nhau: $\\widehat{N} = \\frac{180^\\circ - ${topAngle}^\\circ}{2} = ${baseAngle}^\\circ$.`,
+        pedagogicalNote: 'Nhớ lấy $180^\\circ$ trừ đi góc ở đỉnh rồi chia cho $2$ để ra mỗi góc ở đáy.'
       };
     }
   }
 
   // Chapter 5 procedural questions
-  const pct = [10, 20, 25, 30, 40, 50][seedIndex % 6];
+  const pctList = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95];
+  const pct = pctList[seedIndex % pctList.length];
   const angleAtCenter = (360 * pct) / 100;
+  const lesson5 = resolveLessonTitle('chuong-5', 'bai-18', 'Bài 18: Biểu đồ hình quạt tròn');
   return {
     id: `proc-c5-${difficulty}-${seedIndex}`,
     chapterId: 'chuong-5',
     chapterTitle: 'Chương V: Thu thập và biểu diễn dữ liệu',
-    lessonId: lessonId !== 'all' ? lessonId : 'bai-18',
-    lessonTitle: 'Bài 18: Biểu đồ hình quạt tròn',
+    lessonId: lesson5.id,
+    lessonTitle: lesson5.title,
     difficulty: difficulty,
-    content: `Trong biểu đồ hình quạt tròn, phần dữ liệu chiếm ${pct}% tổng thể sẽ tương ứng với góc ở tâm là:`,
-    options: [
-      `${angleAtCenter}°`,
-      `${pct * 2}°`,
-      `${angleAtCenter + 15}°`,
-      `${pct}°`
-    ],
+    content: `Trong biểu đồ hình quạt tròn, phần dữ liệu chiếm $${pct}\\%$ tổng thể sẽ tương ứng với góc ở tâm là:`,
+    options: [`$${angleAtCenter}^\\circ$`, `$${pct}^\\circ$`, `$${angleAtCenter + 18}^\\circ$`, `$${Math.abs(360 - angleAtCenter) === angleAtCenter ? 90 : 360 - angleAtCenter}^\\circ$`],
     correctAnswer: 0,
-    explanation: `Cả hình tròn là 360° ứng với 100%. Góc ở tâm = 360° · (${pct} / 100) = ${angleAtCenter}°.`,
-    pedagogicalNote: 'Thầy Thái: Luôn nhớ 100% ứng với 360°.'
+    explanation: `Cả hình tròn là $360^\\circ$ ứng với $100\\%$. Góc ở tâm bằng $360^\\circ \\cdot \\frac{${pct}}{100} = ${angleAtCenter}^\\circ$.`,
+    pedagogicalNote: 'Thầy Thái: Luôn nhớ $100\\%$ ứng với $360^\\circ$.'
   };
 }
 

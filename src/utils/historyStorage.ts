@@ -1,7 +1,34 @@
 import * as XLSX from 'xlsx';
+import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { ExamResult } from '../types';
 
 const STORAGE_KEY = 'toan7_quiz_history_v1';
+
+let cachedSupabaseClient: SupabaseClient | null = null;
+
+function getSupabaseClient(): SupabaseClient | null {
+  if (cachedSupabaseClient) {
+    return cachedSupabaseClient;
+  }
+
+  const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || '').trim();
+  const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.warn(
+      'Chưa cấu hình biến môi trường VITE_SUPABASE_URL hoặc VITE_SUPABASE_ANON_KEY.'
+    );
+    return null;
+  }
+
+  try {
+    cachedSupabaseClient = createClient(supabaseUrl, supabaseAnonKey);
+    return cachedSupabaseClient;
+  } catch (err) {
+    console.error('Lỗi khởi tạo Supabase client:', err);
+    return null;
+  }
+}
 
 /**
  * Get all saved exam results from localStorage (newest first).
@@ -43,6 +70,44 @@ export function saveExamResult(result: ExamResult): void {
 }
 
 /**
+ * Save exam result locally and insert a row into Supabase table `ket_qua`.
+ * Insert-only (does not call .select()). Never throws.
+ */
+export async function saveResult(result: ExamResult): Promise<boolean> {
+  saveExamResult(result);
+
+  try {
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      return false;
+    }
+
+    const diem =
+      result.totalQuestions > 0
+        ? Number(((result.correctCount / result.totalQuestions) * 10).toFixed(2))
+        : 0;
+
+    const { error } = await supabase.from('ket_qua').insert({
+      ho_ten: (result.student.fullName || '').trim(),
+      lop: (result.student.className || '').trim(),
+      diem,
+      so_cau_dung: result.correctCount,
+      tong_so_cau: result.totalQuestions
+    });
+
+    if (error) {
+      console.error('Lỗi khi gửi kết quả lên Supabase:', error);
+      return false;
+    }
+
+    return true;
+  } catch (err) {
+    console.error('Lỗi không mong muốn khi gửi kết quả lên Supabase:', err);
+    return false;
+  }
+}
+
+/**
  * Delete a single exam result by ID.
  */
 export function deleteExamResult(id: string): void {
@@ -76,16 +141,33 @@ export function clearExamHistory(): void {
 function cleanMathForExcel(text: string): string {
   if (!text) return '';
   return text
-    .replace(/\$\$(.*?)\$\$/g, '$1')
-    .replace(/\$(.*?)\$/g, '$1')
-    .replace(/\\widehat\{([A-Za-z0-9_]+)\}/g, '∠$1')
-    .replace(/\^0/g, '°')
-    .replace(/\\cdot/g, '·')
+    .replace(/\$\$([\s\S]*?)\$\$/g, '$1')
+    .replace(/\$([^$]*?)\$/g, '$1')
+    .replace(/\\widehat\{([^}]+)\}/g, '∠$1')
+    .replace(/\^\\circ|\^0/g, '°')
+    .replace(/\{,\}/g, ',')
+    .replace(/\\%/g, '%')
+    .replace(/\\,/g, ' ')
+    .replace(/\\text\{([^}]*)\}/g, '$1')
+    .replace(/\\mathbb\{([A-Z])\}/g, '$1')
+    .replace(/\\parallel/g, '∥')
     .replace(/\\perp/g, '⊥')
-    .replace(/\\sqrt\{([A-Za-z0-9_]+)\}/g, '√$1')
-    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/$2')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\times/g, '×')
+    .replace(/\\neq/g, '≠')
+    .replace(/\\le/g, '≤')
+    .replace(/\\ge/g, '≥')
+    .replace(/\\approx/g, '≈')
+    .replace(/\\pm/g, '±')
+    .replace(/\\in/g, '∈')
+    .replace(/\\notin/g, '∉')
+    .replace(/\\subset/g, '⊂')
+    .replace(/\\cup/g, '∪')
+    .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)')
     .replace(/\\Rightarrow/g, '=>')
-    .replace(/\\Delta/g, 'Δ');
+    .replace(/\\Delta/g, 'Δ')
+    .replace(/\\left|\\right/g, '');
 }
 
 /**

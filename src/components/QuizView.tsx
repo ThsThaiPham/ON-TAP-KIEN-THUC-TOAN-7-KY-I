@@ -47,7 +47,7 @@ import {
   Lock,
   FileSpreadsheet
 } from 'lucide-react';
-import { saveExamResult, exportSingleExamToExcel } from '../utils/historyStorage';
+import { saveResult, exportSingleExamToExcel } from '../utils/historyStorage';
 
 interface QuizViewProps {
   student: StudentInfo;
@@ -97,8 +97,11 @@ export const QuizView: React.FC<QuizViewProps> = ({
   const [examResult, setExamResult] = useState<ExamResult | null>(null);
   const [resultFilter, setResultFilter] = useState<'all' | 'correct' | 'incorrect'>('all');
   const [resultTab, setResultTab] = useState<'all' | 'certificate' | 'scorecard'>('all');
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const hasSubmittedRef = useRef<boolean>(false);
+  const attemptIdRef = useRef<number>(0);
 
   // Available lessons based on chapter
   const availableLessons = config.chapterId !== 'all' ? LESSON_MAP_KY1[config.chapterId] || [] : [];
@@ -159,6 +162,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
       return;
     }
 
+    hasSubmittedRef.current = false;
+    attemptIdRef.current += 1;
+    setSubmitStatus('idle');
     setQuestions(generated);
     setCurrentIndex(0);
     setUserAnswers({});
@@ -220,6 +226,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
   // Submit and grade the exam
   const handleSubmitExam = () => {
+    if (hasSubmittedRef.current) return;
+    hasSubmittedRef.current = true;
+
     setIsSubmitConfirmOpen(false);
     if (timerRef.current) clearInterval(timerRef.current);
 
@@ -284,8 +293,15 @@ export const QuizView: React.FC<QuizViewProps> = ({
     };
 
     setExamResult(result);
-    saveExamResult(result);
     setScreen('result');
+
+    const currentAttemptId = attemptIdRef.current;
+    setSubmitStatus('sending');
+    void saveResult(result).then((ok) => {
+      if (attemptIdRef.current === currentAttemptId) {
+        setSubmitStatus(ok ? 'success' : 'error');
+      }
+    });
 
     // Hiệu ứng âm thanh và tung hoa khi hoàn thành bài thi
     if (percentage >= 70) {
@@ -310,6 +326,9 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
   // Retake same questions
   const handleRetake = () => {
+    hasSubmittedRef.current = false;
+    attemptIdRef.current += 1;
+    setSubmitStatus('idle');
     setUserAnswers({});
     setFlaggedIds(new Set());
     setRevealedPracticeAnswers(new Set());
@@ -1173,6 +1192,23 @@ export const QuizView: React.FC<QuizViewProps> = ({
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <button
+              onClick={() => {
+                setResultTab('certificate');
+                setTimeout(() => {
+                  const certDownloadBtn = document.getElementById('btn-download-cert');
+                  if (certDownloadBtn) {
+                    certDownloadBtn.click();
+                  }
+                }, 100);
+              }}
+              className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
+              title="Tải ảnh Giấy chứng nhận 16:9 độ nét cao (.PNG)"
+            >
+              <Award className="w-3.5 h-3.5 text-yellow-200" />
+              <span>Tải Giấy Chứng Nhận</span>
+            </button>
+
+            <button
               onClick={() => exportSingleExamToExcel(examResult)}
               className="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold transition cursor-pointer flex items-center gap-1.5 shadow-2xs"
               title="Tải bảng tính Excel kết quả bài thi này (.xlsx)"
@@ -1293,6 +1329,16 @@ export const QuizView: React.FC<QuizViewProps> = ({
                 <p className="text-xs text-emerald-100/90 mt-2">
                   Đúng <strong>{correctCount}</strong> trên tổng số <strong>{totalQuestions}</strong> câu ({Math.round((correctCount / totalQuestions) * 100)}%)
                 </p>
+                {submitStatus === 'success' && (
+                  <p className="text-xs text-emerald-300 font-semibold mt-1.5">
+                    Đã gửi kết quả cho thầy cô
+                  </p>
+                )}
+                {submitStatus === 'error' && (
+                  <p className="text-[11px] text-amber-200/90 mt-1.5">
+                    Chưa gửi được kết quả, em báo thầy cô nhé
+                  </p>
+                )}
               </div>
 
               <div className="text-right relative z-10">

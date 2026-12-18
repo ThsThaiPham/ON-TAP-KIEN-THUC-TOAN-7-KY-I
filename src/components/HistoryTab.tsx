@@ -30,6 +30,7 @@ import {
   saveExamResult
 } from '../utils/historyStorage';
 import { MathText } from './MathText';
+import { Certificate16x9 } from './Certificate16x9';
 
 interface HistoryTabProps {
   onNavigateToQuiz?: () => void;
@@ -41,6 +42,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onNavigateToQuiz }) => {
   const [filterClassification, setFilterClassification] = useState<string>('all');
   const [filterMode, setFilterMode] = useState<string>('all');
   const [selectedExam, setSelectedExam] = useState<ExamResult | null>(null);
+  const [modalTab, setModalTab] = useState<'review' | 'certificate'>('review');
 
   const loadHistory = () => {
     setHistory(getExamHistory());
@@ -486,6 +488,17 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onNavigateToQuiz }) => {
                       <td className="py-3.5 px-4 text-right">
                         <div className="flex items-center justify-end gap-1.5">
                           <button
+                            onClick={() => {
+                              setSelectedExam(item);
+                              setModalTab('certificate');
+                            }}
+                            className="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 transition cursor-pointer"
+                            title="Xem &amp; tải Giấy chứng nhận 16:9"
+                          >
+                            <Award className="w-4 h-4 text-amber-600" />
+                          </button>
+
+                          <button
                             onClick={() => exportSingleExamToExcel(item)}
                             className="p-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition cursor-pointer"
                             title="Tải riêng file Excel cho bài làm của học sinh này"
@@ -494,7 +507,10 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onNavigateToQuiz }) => {
                           </button>
 
                           <button
-                            onClick={() => setSelectedExam(item)}
+                            onClick={() => {
+                              setSelectedExam(item);
+                              setModalTab('review');
+                            }}
                             className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition cursor-pointer"
                             title="Xem chi tiết các câu hỏi và nhận xét sư phạm"
                           >
@@ -562,10 +578,10 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onNavigateToQuiz }) => {
 
       {/* Detail Modal for Selected Exam */}
       {selectedExam && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs p-4 sm:p-6 flex items-center justify-center overflow-auto">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
+        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs p-3 sm:p-6 flex items-center justify-center overflow-auto">
+          <div className="bg-white rounded-3xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden border border-slate-200">
             {/* Modal Header */}
-            <div className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 to-emerald-950 text-white flex items-center justify-between">
+            <div className="p-4 sm:p-6 bg-gradient-to-r from-slate-900 to-emerald-950 text-white flex items-center justify-between">
               <div>
                 <span className="text-xs font-bold text-emerald-300 block uppercase tracking-wider">
                   Chi Tiết Bài Làm Của Học Sinh
@@ -595,35 +611,70 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onNavigateToQuiz }) => {
               </div>
             </div>
 
+            {/* Modal Navigation Tabs */}
+            <div className="flex items-center gap-2 px-4 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setModalTab('review')}
+                className={`px-3.5 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                  modalTab === 'review'
+                    ? 'bg-emerald-700 text-white shadow-xs'
+                    : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Chi Tiết Câu Hỏi &amp; Bài Làm</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setModalTab('certificate')}
+                className={`px-3.5 py-1.5 rounded-xl transition cursor-pointer flex items-center gap-1.5 ${
+                  modalTab === 'certificate'
+                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-xs'
+                    : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200'
+                }`}
+              >
+                <Award className="w-3.5 h-3.5 text-amber-500" />
+                <span>Giấy Chứng Nhận 16:9 (Tải về / In)</span>
+              </button>
+            </div>
+
             {/* Modal Body */}
-            <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-slate-800">
-              {/* Score Bar */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 text-center">
-                <div>
-                  <span className="text-[11px] text-slate-500 font-semibold block">Điểm số</span>
-                  <span className="text-2xl font-black text-emerald-800 font-mono">
-                    {selectedExam.score}/10
-                  </span>
+            <div className="p-4 sm:p-6 overflow-y-auto space-y-5 text-slate-800">
+              {modalTab === 'certificate' ? (
+                <div className="py-2">
+                  <Certificate16x9 examResult={selectedExam} />
                 </div>
-                <div>
-                  <span className="text-[11px] text-slate-500 font-semibold block">Số câu đúng</span>
-                  <span className="text-2xl font-black text-slate-800">
-                    {selectedExam.correctCount}/{selectedExam.totalQuestions}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-slate-500 font-semibold block">Xếp loại</span>
-                  <span className="text-sm font-extrabold text-amber-900 block mt-1">
-                    {selectedExam.classification}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[11px] text-slate-500 font-semibold block">Thời lượng</span>
-                  <span className="text-sm font-bold text-slate-700 block mt-1">
-                    {Math.floor(selectedExam.timeSpentSeconds / 60)}p {selectedExam.timeSpentSeconds % 60}s
-                  </span>
-                </div>
-              </div>
+              ) : (
+                <>
+                  {/* Score Bar */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-emerald-50/70 p-4 rounded-2xl border border-emerald-200 text-center">
+                    <div>
+                      <span className="text-[11px] text-slate-500 font-semibold block">Điểm số</span>
+                      <span className="text-2xl font-black text-emerald-800 font-mono">
+                        {selectedExam.score}/10
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-slate-500 font-semibold block">Số câu đúng</span>
+                      <span className="text-2xl font-black text-slate-800">
+                        {selectedExam.correctCount}/{selectedExam.totalQuestions}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-slate-500 font-semibold block">Xếp loại</span>
+                      <span className="text-sm font-extrabold text-amber-900 block mt-1">
+                        {selectedExam.classification}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[11px] text-slate-500 font-semibold block">Thời lượng</span>
+                      <span className="text-sm font-bold text-slate-700 block mt-1">
+                        {Math.floor(selectedExam.timeSpentSeconds / 60)}p {selectedExam.timeSpentSeconds % 60}s
+                      </span>
+                    </div>
+                  </div>
 
               {/* Pedagogical Feedback */}
               {selectedExam.teacherFeedback && (
@@ -725,7 +776,9 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ onNavigateToQuiz }) => {
                   })}
                 </div>
               </div>
-            </div>
+            </>
+          )}
+        </div>
 
             {/* Modal Footer */}
             <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
